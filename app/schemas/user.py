@@ -12,6 +12,7 @@ class UserCreate(BaseModel):
     def normalize_login(cls, value: str) -> str:
         return value.lower()
 
+
 class UserRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
