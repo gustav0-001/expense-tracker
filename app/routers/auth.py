@@ -5,6 +5,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.dependencies import CurrentUser
 from app.schemas.auth import Token
 from app.schemas.user import UserCreate, UserRead
 from app.security import create_access_token
@@ -29,3 +30,9 @@ def login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()], db: Annota
         raise HTTPException(status_code=401, detail="Incorrect login or password",
                             headers={"WWW-Authenticate": "Bearer"})
     return Token(access_token=create_access_token(user.id), token_type="bearer")
+
+
+@router.get("/me", response_model=UserRead)
+def read_me(current_user: CurrentUser):
+    return current_user
+
