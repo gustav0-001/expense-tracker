@@ -14,33 +14,33 @@ class ExpenseCategoryNotFoundError(Exception):
 
 def get_expenses(db: Session, user_id: int, *, date_from: date | None = None, date_to: date | None = None,
                  category_id: int | None = None) -> list[Expense]:
-    stmt = (
+    category = (
         select(Expense)
         .where(Expense.user_id == user_id)
     )
 
     if date_from is not None:
-        stmt = stmt.where(Expense.spent_at >= date_from)
+        category = category.where(Expense.spent_at >= date_from)
 
     if date_to is not None:
-        stmt = stmt.where(Expense.spent_at <= date_to)
+        category = category.where(Expense.spent_at <= date_to)
 
     if category_id is not None:
-        stmt = stmt.where(Expense.category_id == category_id)
+        category = category.where(Expense.category_id == category_id)
 
-    stmt = stmt.order_by(Expense.spent_at.desc(), Expense.id.desc())
+    category = category.order_by(Expense.spent_at.desc(), Expense.id.desc())
 
-    response = db.scalars(stmt).all()
+    response = db.scalars(category).all()
 
     return list(response)
 
 
 def get_expense(db: Session, user_id: int, expense_id: int) -> Expense | None:
-    stmt = (
+    category = (
         select(Expense)
         .where(Expense.user_id == user_id, Expense.id == expense_id)
     )
-    return db.scalar(stmt)
+    return db.scalar(category)
 
 
 def create_expense(db: Session, user_id: int, data: ExpenseCreate) -> Expense:
