@@ -1,10 +1,10 @@
 from datetime import date
+from decimal import Decimal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models.expense import Expense
-from app.schemas.expense import ExpenseCreate, ExpenseUpdate
 from app.services.category import get_category
 
 
@@ -43,18 +43,19 @@ def get_expense(db: Session, user_id: int, expense_id: int) -> Expense | None:
     return db.scalar(stmt)
 
 
-def create_expense(db: Session, user_id: int, data: ExpenseCreate) -> Expense:
-    category = get_category(db, user_id, data.category_id)
+def create_expense(db: Session, user_id: int, *, category_id: int, amount: Decimal,
+                   spent_at: date, description: str | None) -> Expense:
+    category = get_category(db, user_id, category_id)
 
     if category is None:
         raise ExpenseCategoryNotFoundError
 
     expense = Expense(
         user_id=user_id,
-        category_id=data.category_id,
-        amount=data.amount,
-        spent_at=data.spent_at,
-        description=data.description
+        category_id=category_id,
+        amount=amount,
+        spent_at=spent_at,
+        description=description
     )
     db.add(expense)
     db.commit()
@@ -63,20 +64,21 @@ def create_expense(db: Session, user_id: int, data: ExpenseCreate) -> Expense:
     return expense
 
 
-def update_expense(db: Session, user_id: int, expense_id: int, data: ExpenseUpdate) -> Expense | None:
+def update_expense(db: Session, user_id: int, expense_id: int, *, category_id: int, amount: Decimal,
+                   spent_at: date, description: str | None) -> Expense | None:
     expense = get_expense(db, user_id, expense_id)
     if expense is None:
         return None
 
-    category = get_category(db, user_id, data.category_id)
+    category = get_category(db, user_id, category_id)
 
     if category is None:
         raise ExpenseCategoryNotFoundError
 
-    expense.category_id = data.category_id
-    expense.amount = data.amount
-    expense.spent_at = data.spent_at
-    expense.description = data.description
+    expense.category_id = category_id
+    expense.amount = amount
+    expense.spent_at = spent_at
+    expense.description = description
 
     db.commit()
     db.refresh(expense)

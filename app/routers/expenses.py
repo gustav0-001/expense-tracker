@@ -29,7 +29,7 @@ def list_expenses(current_user: CurrentUser,
                   ):
     if date_from is not None and date_to is not None:
         if date_from > date_to:
-            raise HTTPException(status_code=422, detail=("date_from must be on or before date_to"))
+            raise HTTPException(status_code=422, detail="date_from must be on or before date_to")
 
     response = get_expenses(db, current_user.id, date_from=date_from, date_to=date_to, category_id=category_id)
     return response
@@ -42,7 +42,14 @@ def add_expense(
         db: Annotated[Session, Depends(get_db)],
 ):
     try:
-        expense = create_expense(db, current_user.id, data)
+        expense = create_expense(
+            db,
+            current_user.id,
+            category_id=data.category_id,
+            amount=data.amount,
+            spent_at=data.spent_at,
+            description=data.description,
+        )
         return expense
     except ExpenseCategoryNotFoundError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Category not found")
@@ -66,7 +73,15 @@ def replace_expense(
         db: Annotated[Session, Depends(get_db)],
 ):
     try:
-        expense = update_expense(db, current_user.id, expense_id, data)
+        expense = update_expense(
+            db,
+            current_user.id,
+            expense_id,
+            category_id=data.category_id,
+            amount=data.amount,
+            spent_at=data.spent_at,
+            description=data.description,
+        )
         if expense is None:
             raise HTTPException(status_code=404, detail="Expense not found")
     except ExpenseCategoryNotFoundError:
