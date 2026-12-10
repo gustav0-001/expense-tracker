@@ -52,9 +52,17 @@ def client(db):
     app.dependency_overrides.clear()
 
 
-@pytest.fixture
-def auth_headers(client):
-    client.post("/auth/register", json={"login": "ivan", "password": "12345678"})
-    response = client.post("/auth/login", data={"username": "ivan", "password": "12345678"})
+def make_auth_headers(client, login):
+    client.post("/auth/register", json={"login": login, "password": "12345678"})
+    response = client.post("/auth/login", data={"username": login, "password": "12345678"})
     token = response.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
+
+@pytest.fixture
+def auth_headers(client):
+    return make_auth_headers(client, "ivan")
+
+
+@pytest.fixture
+def other_auth_headers(client):
+    return make_auth_headers(client, "anna")
