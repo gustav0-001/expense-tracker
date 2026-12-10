@@ -13,6 +13,7 @@ from app.services.category import (
     get_categories,
     get_category,
     update_category,
+    CategoryHasExpensesError,
 )
 
 router = APIRouter(prefix="/categories", tags=["categories"])
@@ -52,6 +53,12 @@ def rename_category(category_id: int, data: CategoryUpdate, current_user: Curren
 
 
 @router.delete("/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
-def remove_category(category_id: int, current_user: CurrentUser, db: Annotated[Session, Depends(get_db)]):
-    if not delete_category(db, current_user.id, category_id):
+def remove_category(category_id: int, current_user: CurrentUser, db: Annotated[Session, Depends(get_db)],
+                    force: bool = False):
+    try:
+        deleted = delete_category(db, current_user.id, category_id, force=force)
+    except CategoryHasExpensesError as error:
+        raise HTTPException(status_code=409,
+                            detail=f"Category has {error.expenses_count} expenses. Repeat the request with force=true to delete them as well")
+    if not deleted:
         raise HTTPException(status_code=404, detail="Category not found")

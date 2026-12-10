@@ -1,12 +1,20 @@
 import pytest
 
+from datetime import date
+from decimal import Decimal
+
+from sqlalchemy import func, select
+
+from app.models.expense import Expense
+
 from app.services.category import (
     CategoryAlreadyExistsError,
     create_category,
     delete_category,
     get_categories,
     get_category,
-    update_category
+    update_category,
+    CategoryHasExpensesError,
 )
 from app.services.user import create_user
 
@@ -113,3 +121,37 @@ def test_delete_category(db):
     assert delete_category(db, user.id, category.id) is True
     assert get_category(db, user.id, category_id) is None
     assert delete_category(db, user.id, category_id) is False
+
+
+def add_expense(db, user, category):
+    """Помощник, расходов пока нет"""
+    expense = Expense(
+        user_id=user.id,
+        category_id=category.id,
+        amount=Decimal("100.50"),
+        spent_at=date(2026, 12, 8)
+    )
+    db.add(expense)
+    db.commit()
+    return expense
+
+
+def test_delete_category_with_expenses_raises(db):
+    user = make_user(db)
+    category = create_category(db, user.id, "Food")
+    add_expense(db, user, category)
+
+    with pytest.raises(CategoryHasExpensesError) as exc_info:
+        delete_category(db, user.id, category.id)
+
+    assert exc_info.value.expenses_count == 1
+    assert get_category(db, user.id, category.id) is not None
+
+
+def test_delete_category_with_expenses_force(db):
+    user = make_user(db)
+    category = create_category(db, user.id, "Food")
+    add_expense(db, user, category)
+
+    assert delete_category(db, user.id, category.id, force=True) is True
+    assert db.scalar(select(func.count()).select_from(Expense)) == 0

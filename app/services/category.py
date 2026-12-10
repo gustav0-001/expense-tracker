@@ -3,10 +3,16 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.models.category import Category
+from app.models.expense import Expense
 
 
 class CategoryAlreadyExistsError(Exception):
     """У пользователя уже есть категория с таким названием"""
+
+class CategoryHasExpensesError(Exception):
+    def __init__(self, expenses_count: int):
+        super().__init__(f"Category has {expenses_count} expenses")
+        self.expenses_count = expenses_count
 
 
 def get_categories(db: Session, user_id: int) -> list[Category]:
@@ -62,10 +68,15 @@ def update_category(db: Session, user_id: int, category_id: int, name: str) -> C
     return category
 
 
-def delete_category(db: Session, user_id: int, category_id: int) -> bool:
+def delete_category(db: Session, user_id: int, category_id: int, force: bool = False) -> bool:
     category = get_category(db, user_id, category_id)
     if category is None:
         return False
+    if not force:
+        stmt = select(func.count()).select_from(Expense).where(Expense.category_id == category.id)
+        expenses_count = db.scalar(stmt)
+        if expenses_count > 0:
+            raise CategoryHasExpensesError(expenses_count)
     db.delete(category)
     db.commit()
     return True
