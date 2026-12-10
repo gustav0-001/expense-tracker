@@ -21,7 +21,6 @@ class ExpenseUpdate(BaseModel):
 class ExpenseRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
     category_id: int
     amount: Decimal
     spent_at: date

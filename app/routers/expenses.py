@@ -1,6 +1,8 @@
+from datetime import date
+
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.database import get_db
@@ -15,13 +17,22 @@ from app.services.expense import (
     update_expense,
 )
 
-
 router = APIRouter(prefix="/expenses", tags=["expenses"])
 
 
 @router.get("", response_model=list[ExpenseRead])
-def list_expenses(current_user: CurrentUser, db: Annotated[Session, Depends(get_db)]):
-    return get_expenses(db, current_user.id)
+def list_expenses(current_user: CurrentUser,
+                  db: Annotated[Session, Depends(get_db)],
+                  date_from: date | None = None,
+                  date_to: date | None = None,
+                  category_id: Annotated[int | None, Query(gt=0)] = None
+):
+    if date_from is not None and date_to is not None:
+        if date_from > date_to:
+            raise HTTPException(status_code=422, detail=("date_from must be on or before date_to"))
+
+    response = get_expenses(db, current_user.id, date_from=date_from, date_to=date_to, category_id=category_id)
+    return response
 
 
 @router.post("", response_model=ExpenseRead, status_code=status.HTTP_201_CREATED)
@@ -66,7 +77,6 @@ def replace_expense(
 
 @router.delete("/{expense_id}", status_code=status.HTTP_204_NO_CONTENT)
 def remove_expense(expense_id: int, current_user: CurrentUser, db: Annotated[Session, Depends(get_db)]):
-
     response = delete_expense(db, current_user.id, expense_id)
     if not response:
         raise HTTPException(status_code=404, detail="Expense not found")
