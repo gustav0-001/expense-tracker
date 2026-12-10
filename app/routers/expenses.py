@@ -1,0 +1,72 @@
+from typing import Annotated
+
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+
+from app.database import get_db
+from app.dependencies import CurrentUser
+from app.schemas.expense import ExpenseCreate, ExpenseRead, ExpenseUpdate
+from app.services.expense import (
+    ExpenseCategoryNotFoundError,
+    create_expense,
+    delete_expense,
+    get_expense,
+    get_expenses,
+    update_expense,
+)
+
+
+router = APIRouter(prefix="/expenses", tags=["expenses"])
+
+
+@router.get("", response_model=list[ExpenseRead])
+def list_expenses(current_user: CurrentUser, db: Annotated[Session, Depends(get_db)]):
+    return get_expenses(db, current_user.id)
+
+
+@router.post("", response_model=ExpenseRead, status_code=status.HTTP_201_CREATED)
+def add_expense(
+        data: ExpenseCreate,
+        current_user: CurrentUser,
+        db: Annotated[Session, Depends(get_db)],
+):
+    try:
+        stmt = create_expense(db, current_user.id, data)
+        return stmt
+    except ExpenseCategoryNotFoundError:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Category not found")
+
+
+@router.get("/{expense_id", response_model=ExpenseRead)
+def read_expense(expense_id: int, current_user: CurrentUser, db: Annotated[Session, Depends(get_db)]):
+    expense = get_expense(db, current_user.id, expense_id)
+
+    if expense is None:
+        raise HTTPException(status_code=404, detail="Expense not found")
+
+    return expense
+
+
+@router.put("/{expense_id}", response_model=ExpenseRead)
+def replace_expense(
+        expense_id: int,
+        data: ExpenseUpdate,
+        current_user: CurrentUser,
+        db: Annotated[Session, Depends(get_db)],
+):
+    try:
+        stmt = update_expense(db, current_user.id, expense_id, data)
+        if stmt is None:
+            raise HTTPException(status_code=404, detail="Expense not found")
+    except ExpenseCategoryNotFoundError:
+        raise HTTPException(status_code=404, detail="Category not found")
+
+    return stmt
+
+
+@router.delete("/{expense_id}", status_code=status.HTTP_204_NO_CONTENT)
+def remove_expense(expense_id: int, current_user: CurrentUser, db: Annotated[Session, Depends(get_db)]):
+
+    response = delete_expense(db, current_user.id, expense_id)
+    if not response:
+        raise HTTPException(status_code=404, detail="Expense not found")
