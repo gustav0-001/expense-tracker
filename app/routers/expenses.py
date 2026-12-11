@@ -25,13 +25,16 @@ def list_expenses(current_user: CurrentUser,
                   db: Annotated[Session, Depends(get_db)],
                   date_from: date | None = None,
                   date_to: date | None = None,
-                  category_id: Annotated[int | None, Query(gt=0)] = None
+                  category_id: Annotated[int | None, Query(gt=0)] = None,
+                  limit: Annotated[int, Query(ge=1, le=100)] = 50,
+                  offset: Annotated[int, Query(ge=0)] = 0,
                   ):
     if date_from is not None and date_to is not None:
         if date_from > date_to:
             raise HTTPException(status_code=422, detail="date_from must be on or before date_to")
 
-    response = get_expenses(db, current_user.id, date_from=date_from, date_to=date_to, category_id=category_id)
+    response = get_expenses(db, current_user.id, date_from=date_from, date_to=date_to, category_id=category_id,
+                            limit=limit, offset=offset)
     return response
 
 

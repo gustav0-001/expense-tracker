@@ -13,7 +13,7 @@ class ExpenseCategoryNotFoundError(Exception):
 
 
 def get_expenses(db: Session, user_id: int, *, date_from: date | None = None, date_to: date | None = None,
-                 category_id: int | None = None) -> list[Expense]:
+                 category_id: int | None = None, limit: int = 50, offset: int = 0) -> list[Expense]:
     stmt = (
         select(Expense)
         .where(Expense.user_id == user_id)
@@ -29,6 +29,7 @@ def get_expenses(db: Session, user_id: int, *, date_from: date | None = None, da
         stmt = stmt.where(Expense.category_id == category_id)
 
     stmt = stmt.order_by(Expense.spent_at.desc(), Expense.id.desc())
+    stmt = stmt.limit(limit).offset(offset)
 
     response = db.scalars(stmt).all()
 
