@@ -66,3 +66,8 @@ def auth_headers(client):
 @pytest.fixture
 def other_auth_headers(client):
     return make_auth_headers(client, "anna")
+
+
+@pytest.fixture
+def category(client, auth_headers):
+    return client.post("/categories", json={"name": "Food"}, headers=auth_headers).json()
