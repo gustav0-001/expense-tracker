@@ -5,11 +5,12 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models.expense import Expense
+from app.models.category import Category
 
 
 def month_range(year: int, month: int) -> tuple[date, date]:
     start = date(year, month, 1)
-    end = date(year + 1 , 1, 1) if month == 12 else date(year, month + 1, 1)
+    end = date(year + 1, 1, 1) if month == 12 else date(year, month + 1, 1)
     return start, end
 
 
@@ -29,3 +30,21 @@ def get_month_summary(db: Session, user_id: int, year: int, month: int) -> tuple
     return total, count
 
 
+def get_month_by_category(db: Session, user_id: int, year: int, month: int) -> list:
+    start, end = month_range(year, month)
+
+    stmt = (
+        select(
+            Category.id.label("category_id"),
+            Category.name.label("category_name"),
+            func.sum(Expense.amount).label("total"),
+            func.count().label("count")
+        )
+        .select_from(Expense)
+        .join(Category, Category.id == Expense.category_id)
+        .where(Expense.user_id == user_id, Expense.spent_at >= start, Expense.spent_at < end)
+        .group_by(Category.id, Category.name)
+        .order_by(func.sum(Expense.amount).desc(), Category.name)
+    )
+
+    return list(db.execute(stmt).all())

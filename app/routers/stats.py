@@ -5,8 +5,8 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import CurrentUser
-from app.schemas.stats import MonthlyStats
-from app.services.stats import get_month_summary
+from app.schemas.stats import MonthlyStats, CategoryStats
+from app.services.stats import get_month_summary, get_month_by_category
 
 router = APIRouter(prefix="/stats", tags=["stats"])
 
@@ -20,4 +20,10 @@ def monthly_stats(
 ):
     total, count = get_month_summary(db, current_user.id, year, month)
 
-    return MonthlyStats(year=year, month=month, total=total, count=count)
+    rows = get_month_by_category(db, current_user.id, year, month)
+    by_category = [
+        CategoryStats(category_id=row.category_id, category_name=row.category_name, total=row.total, count=row.count)
+        for row in rows
+    ]
+
+    return MonthlyStats(year=year, month=month, total=total, count=count, by_category=by_category)
