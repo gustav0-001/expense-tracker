@@ -6,33 +6,33 @@ from app.services.user import UserAlreadyExistsError, create_user
 
 
 def test_create_user_hashes_password(db):
-    user = create_user(db, 'ivan', '12345678')
+    user = create_user(db, "ivan", "12345678")
 
     assert user.id is not None
-    assert user.login == 'ivan'
-    assert user.hashed_password != '12345678'
+    assert user.login == "ivan"
+    assert user.hashed_password != "12345678"
 
 
 def test_create_user_duplicate_login(db):
-    user = create_user(db, 'ivan', '12345678')
+    create_user(db, "ivan", "12345678")
 
     with pytest.raises(UserAlreadyExistsError):
-        create_user(db, 'ivan', '12345678')
+        create_user(db, "ivan", "12345678")
 
 
 def test_authenticate_user_success(db):
-    user = create_user(db, 'ivan', '12345678')
+    create_user(db, "ivan", "12345678")
 
-    result = authenticate_user(db, 'ivan', '12345678')
+    result = authenticate_user(db, "ivan", "12345678")
 
     assert result is not None
-    assert result.login == 'ivan'
+    assert result.login == "ivan"
 
 
 def test_authenticate_user_wrong_password(db):
-    user = create_user(db, 'ivan', '12345678')
+    create_user(db, "ivan", "12345678")
 
-    result = authenticate_user(db, 'ivan', 'wrong-password')
+    result = authenticate_user(db, "ivan", "wrong-password")
     assert result is None
 
 
@@ -42,14 +42,14 @@ def test_authenticate_user_unknown_login(db):
 
 
 def test_authenticate_user_login_is_case_insensitive(db):
-    user = create_user(db, 'ivan', '12345678')
+    create_user(db, "ivan", "12345678")
 
-    result = authenticate_user(db, 'IVAN', '12345678')
+    result = authenticate_user(db, "IVAN", "12345678")
     assert result is not None
 
 
 def test_get_user_by_token(db):
-    user = create_user(db, 'ivan', '12345678')
+    user = create_user(db, "ivan", "12345678")
     token = create_access_token(user.id)
 
     found = get_user_by_token(db, token)
@@ -85,14 +85,11 @@ def test_register_duplicate_login_other_case(client):
     assert response.status_code == 409
 
 
-@pytest.mark.parametrize("login, password", [
-    ("ab", "12345678"),
-    ("iv an", "12345678"),
-    ("ivan", "1234567")
-])
+@pytest.mark.parametrize("login, password", [("ab", "12345678"), ("iv an", "12345678"), ("ivan", "1234567")])
 def test_register_invalid_data(client, login, password):
     response = client.post("/auth/register", json={"login": login, "password": password})
     assert response.status_code == 422
+
 
 def test_login_success(client):
     client.post("/auth/register", json={"login": "ivan", "password": "12345678"})
@@ -126,7 +123,6 @@ def test_me_with_token(client, auth_headers):
     assert body["login"] == "ivan"
     assert "password" not in body
     assert "hashed_password" not in body
-
 
 
 def test_me_with_invalid_token(client):

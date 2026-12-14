@@ -22,11 +22,11 @@ def test_monthly_stats_empty_month(client, auth_headers):
 # 3
 def test_monthly_stats_total_and_boundaries(client, auth_headers, category):
     # out stats
-    api_create_expense(client, auth_headers, category['id'], amount="1000.00", spent_at="2026-11-30")
-    api_create_expense(client, auth_headers, category['id'], amount="2000.00", spent_at="2027-01-01")
+    api_create_expense(client, auth_headers, category["id"], amount="1000.00", spent_at="2026-11-30")
+    api_create_expense(client, auth_headers, category["id"], amount="2000.00", spent_at="2027-01-01")
     # in stats
-    api_create_expense(client, auth_headers, category['id'], amount="100.50", spent_at="2026-12-01")
-    api_create_expense(client, auth_headers, category['id'], amount="50.00", spent_at="2026-12-31")
+    api_create_expense(client, auth_headers, category["id"], amount="100.50", spent_at="2026-12-01")
+    api_create_expense(client, auth_headers, category["id"], amount="50.00", spent_at="2026-12-31")
 
     response = client.get("/stats/monthly", params={"year": 2026, "month": 12}, headers=auth_headers)
     assert response.status_code == 200
@@ -43,7 +43,7 @@ def test_monthly_stats_only_own_expenses(client, auth_headers, other_auth_header
     Чужие расходы не попадают в статистику
     """
 
-    api_create_expense(client, auth_headers, category['id'], spent_at="2026-12-10")  # expense user1
+    api_create_expense(client, auth_headers, category["id"], spent_at="2026-12-10")  # expense user1
 
     response = client.get("/stats/monthly", params={"year": 2026, "month": 12}, headers=other_auth_headers)
     assert response.status_code == 200
@@ -59,13 +59,16 @@ def test_monthly_stats_only_own_expenses(client, auth_headers, other_auth_header
 
 
 # 5
-@pytest.mark.parametrize("params", [
-    {"year": 2026, "month": 0},
-    {"year": 2026, "month": 13},
-    {"year": 1999, "month": 12},
-    {"year": 2026},
-    {"month": 12},
-])
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"year": 2026, "month": 0},
+        {"year": 2026, "month": 13},
+        {"year": 1999, "month": 12},
+        {"year": 2026},
+        {"month": 12},
+    ],
+)
 def test_monthly_stats_invalid_params(client, auth_headers, params):
     response = client.get("/stats/monthly", params=params, headers=auth_headers)
     assert response.status_code == 422

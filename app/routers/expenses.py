@@ -1,5 +1,4 @@
 from datetime import date
-
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -21,28 +20,30 @@ router = APIRouter(prefix="/expenses", tags=["expenses"])
 
 
 @router.get("", response_model=list[ExpenseRead])
-def list_expenses(current_user: CurrentUser,
-                  db: Annotated[Session, Depends(get_db)],
-                  date_from: date | None = None,
-                  date_to: date | None = None,
-                  category_id: Annotated[int | None, Query(gt=0)] = None,
-                  limit: Annotated[int, Query(ge=1, le=100)] = 50,
-                  offset: Annotated[int, Query(ge=0)] = 0,
-                  ):
+def list_expenses(
+    current_user: CurrentUser,
+    db: Annotated[Session, Depends(get_db)],
+    date_from: date | None = None,
+    date_to: date | None = None,
+    category_id: Annotated[int | None, Query(gt=0)] = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+):
     if date_from is not None and date_to is not None:
         if date_from > date_to:
             raise HTTPException(status_code=422, detail="date_from must be on or before date_to")
 
-    response = get_expenses(db, current_user.id, date_from=date_from, date_to=date_to, category_id=category_id,
-                            limit=limit, offset=offset)
+    response = get_expenses(
+        db, current_user.id, date_from=date_from, date_to=date_to, category_id=category_id, limit=limit, offset=offset
+    )
     return response
 
 
 @router.post("", response_model=ExpenseRead, status_code=status.HTTP_201_CREATED)
 def add_expense(
-        data: ExpenseCreate,
-        current_user: CurrentUser,
-        db: Annotated[Session, Depends(get_db)],
+    data: ExpenseCreate,
+    current_user: CurrentUser,
+    db: Annotated[Session, Depends(get_db)],
 ):
     try:
         expense = create_expense(
@@ -70,10 +71,10 @@ def read_expense(expense_id: int, current_user: CurrentUser, db: Annotated[Sessi
 
 @router.put("/{expense_id}", response_model=ExpenseRead)
 def replace_expense(
-        expense_id: int,
-        data: ExpenseUpdate,
-        current_user: CurrentUser,
-        db: Annotated[Session, Depends(get_db)],
+    expense_id: int,
+    data: ExpenseUpdate,
+    current_user: CurrentUser,
+    db: Annotated[Session, Depends(get_db)],
 ):
     try:
         expense = update_expense(

@@ -1,26 +1,23 @@
-import pytest
-
 from datetime import date
 from decimal import Decimal
 
+import pytest
 from sqlalchemy import func, select
 
 from app.models.expense import Expense
-
 from app.services.category import (
     CategoryAlreadyExistsError,
+    CategoryHasExpensesError,
     create_category,
     delete_category,
     get_categories,
     get_category,
     update_category,
-    CategoryHasExpensesError,
 )
 from app.services.user import create_user
-from tests.conftest import auth_headers
 
 
-def make_user(db, login='ivan'):
+def make_user(db, login="ivan"):
     return create_user(db, login, "12345678")
 
 
@@ -126,12 +123,7 @@ def test_delete_category(db):
 
 def add_expense(db, user, category):
     """Помощник, расходов пока нет"""
-    expense = Expense(
-        user_id=user.id,
-        category_id=category.id,
-        amount=Decimal("100.50"),
-        spent_at=date(2026, 12, 8)
-    )
+    expense = Expense(user_id=user.id, category_id=category.id, amount=Decimal("100.50"), spent_at=date(2026, 12, 8))
     db.add(expense)
     db.commit()
     return expense
@@ -274,7 +266,7 @@ def test_delete_category_with_expenses_needs_force(client, db, auth_headers):
 
     assert response.status_code == 200
 
-    response = client.delete(url+"?force=true", headers=auth_headers)
+    response = client.delete(url + "?force=true", headers=auth_headers)
 
     assert response.status_code == 204
     assert db.scalar(select(func.count()).select_from(Expense)) == 0

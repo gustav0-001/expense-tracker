@@ -27,12 +27,12 @@ def register(data: UserCreate, db: Annotated[Session, Depends(get_db)]):
 def login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()], db: Annotated[Session, Depends(get_db)]):
     user = authenticate_user(db, form_data.username, form_data.password)
     if user is None:
-        raise HTTPException(status_code=401, detail="Incorrect login or password",
-                            headers={"WWW-Authenticate": "Bearer"})
+        raise HTTPException(
+            status_code=401, detail="Incorrect login or password", headers={"WWW-Authenticate": "Bearer"}
+        )
     return Token(access_token=create_access_token(user.id), token_type="bearer")
 
 
 @router.get("/me", response_model=UserRead)
 def read_me(current_user: CurrentUser):
     return current_user
-

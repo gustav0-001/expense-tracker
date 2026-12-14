@@ -12,12 +12,17 @@ class ExpenseCategoryNotFoundError(Exception):
     """Категория отсутствует или недоступна пользователю"""
 
 
-def get_expenses(db: Session, user_id: int, *, date_from: date | None = None, date_to: date | None = None,
-                 category_id: int | None = None, limit: int = 50, offset: int = 0) -> list[Expense]:
-    stmt = (
-        select(Expense)
-        .where(Expense.user_id == user_id)
-    )
+def get_expenses(
+    db: Session,
+    user_id: int,
+    *,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    category_id: int | None = None,
+    limit: int = 50,
+    offset: int = 0,
+) -> list[Expense]:
+    stmt = select(Expense).where(Expense.user_id == user_id)
 
     if date_from is not None:
         stmt = stmt.where(Expense.spent_at >= date_from)
@@ -37,26 +42,20 @@ def get_expenses(db: Session, user_id: int, *, date_from: date | None = None, da
 
 
 def get_expense(db: Session, user_id: int, expense_id: int) -> Expense | None:
-    stmt = (
-        select(Expense)
-        .where(Expense.user_id == user_id, Expense.id == expense_id)
-    )
+    stmt = select(Expense).where(Expense.user_id == user_id, Expense.id == expense_id)
     return db.scalar(stmt)
 
 
-def create_expense(db: Session, user_id: int, *, category_id: int, amount: Decimal,
-                   spent_at: date, description: str | None) -> Expense:
+def create_expense(
+    db: Session, user_id: int, *, category_id: int, amount: Decimal, spent_at: date, description: str | None
+) -> Expense:
     category = get_category(db, user_id, category_id)
 
     if category is None:
         raise ExpenseCategoryNotFoundError
 
     expense = Expense(
-        user_id=user_id,
-        category_id=category_id,
-        amount=amount,
-        spent_at=spent_at,
-        description=description
+        user_id=user_id, category_id=category_id, amount=amount, spent_at=spent_at, description=description
     )
     db.add(expense)
     db.commit()
@@ -65,8 +64,16 @@ def create_expense(db: Session, user_id: int, *, category_id: int, amount: Decim
     return expense
 
 
-def update_expense(db: Session, user_id: int, expense_id: int, *, category_id: int, amount: Decimal,
-                   spent_at: date, description: str | None) -> Expense | None:
+def update_expense(
+    db: Session,
+    user_id: int,
+    expense_id: int,
+    *,
+    category_id: int,
+    amount: Decimal,
+    spent_at: date,
+    description: str | None,
+) -> Expense | None:
     expense = get_expense(db, user_id, expense_id)
     if expense is None:
         return None

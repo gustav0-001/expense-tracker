@@ -5,7 +5,6 @@ from pwdlib import PasswordHash
 
 from app.config import settings
 
-
 password_hash = PasswordHash.recommended()
 
 

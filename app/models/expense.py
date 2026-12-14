@@ -1,7 +1,7 @@
-from datetime import datetime, date
+from datetime import date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Date, DateTime, ForeignKey, Numeric, String, CheckConstraint, func, Index
+from sqlalchemy import CheckConstraint, Date, DateTime, ForeignKey, Index, Numeric, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -11,7 +11,7 @@ class Expense(Base):
     __tablename__ = "expenses"
     __table_args__ = (
         CheckConstraint("amount > 0", name="ck_expenses_amount_positive"),
-        Index("ix_expenses_user_id_spent_at", "user_id", "spent_at")
+        Index("ix_expenses_user_id_spent_at", "user_id", "spent_at"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

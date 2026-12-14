@@ -4,11 +4,10 @@ from sqlalchemy import create_engine
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker
 
+from app import models  # noqa: F401
 from app.config import settings
 from app.database import Base, get_db
 from app.main import app
-from app import models # noqa: F401
-
 
 TEST_DATABASE_URL = make_url(settings.database_url).set(database="expense_tracker_test")
 
@@ -57,6 +56,7 @@ def make_auth_headers(client, login):
     response = client.post("/auth/login", data={"username": login, "password": "12345678"})
     token = response.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}
+
 
 @pytest.fixture
 def auth_headers(client):

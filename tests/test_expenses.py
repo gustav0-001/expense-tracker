@@ -1,4 +1,5 @@
 import pytest
+
 from tests.helpers import api_create_expense
 
 
@@ -10,18 +11,15 @@ def create_dated_expenses(client, headers, category_id):
 # 1
 def test_expenses_require_auth(client):
     assert client.get("/expenses").status_code == 401
-    assert client.post("/expenses",
-                       json={"category_id": 1, "amount": "10.00", "spent_at": "2026-12-08"}).status_code == 401
+    assert (
+        client.post("/expenses", json={"category_id": 1, "amount": "10.00", "spent_at": "2026-12-08"}).status_code
+        == 401
+    )
 
 
 # 2
 def test_create_expense(client, auth_headers, category):
-    payload = {
-        "category_id": category["id"],
-        "amount": "100.50",
-        "spent_at": "2026-12-08",
-        "description": "Coffee"
-    }
+    payload = {"category_id": category["id"], "amount": "100.50", "spent_at": "2026-12-08", "description": "Coffee"}
 
     response = client.post("/expenses", json=payload, headers=auth_headers)
 
@@ -52,19 +50,18 @@ def test_create_expense_without_description(client, auth_headers, category):
 
 
 # 4
-@pytest.mark.parametrize("field, value", [
-    ("amount", "0"),
-    ("amount", "-5"),
-    ("amount", "100.555"),
-    ("spent_at", "2026-13-45"),
-    ("category_id", 0),
-])
+@pytest.mark.parametrize(
+    "field, value",
+    [
+        ("amount", "0"),
+        ("amount", "-5"),
+        ("amount", "100.555"),
+        ("spent_at", "2026-13-45"),
+        ("category_id", 0),
+    ],
+)
 def test_create_expense_invalid_data(client, auth_headers, category, field, value):
-    payload = {
-        "category_id": category["id"],
-        "amount": "100.50",
-        "spent_at": "2026-12-08"
-    }
+    payload = {"category_id": category["id"], "amount": "100.50", "spent_at": "2026-12-08"}
     payload[field] = value
 
     response = client.post("/expenses", json=payload, headers=auth_headers)
@@ -104,15 +101,17 @@ def test_list_expenses(client, auth_headers, category):
 def test_list_expenses_filter_by_dates(client, auth_headers, category):
     create_dated_expenses(client, auth_headers, category["id"])
 
-    response = client.get("/expenses", params={"date_from": "2026-12-05", "date_to": "2026-12-15"},
-                          headers=auth_headers)
+    response = client.get(
+        "/expenses", params={"date_from": "2026-12-05", "date_to": "2026-12-15"}, headers=auth_headers
+    )
 
     assert response.status_code == 200
     dates = [e["spent_at"] for e in response.json()]
     assert dates == ["2026-12-10"]
 
-    response = client.get("/expenses", params={"date_from": "2026-12-10", "date_to": "2026-12-10"},
-                          headers=auth_headers)
+    response = client.get(
+        "/expenses", params={"date_from": "2026-12-10", "date_to": "2026-12-10"}, headers=auth_headers
+    )
 
     assert response.status_code == 200
     assert [e["spent_at"] for e in response.json()] == ["2026-12-10"]
@@ -137,8 +136,9 @@ def test_list_expenses_filter_by_category(client, auth_headers, category):
 
 # 10
 def test_list_expenses_invalid_date_range(client, auth_headers):
-    response = client.get("/expenses", params={"date_from": "2026-12-20", "date_to": "2026-12-01"},
-                          headers=auth_headers)
+    response = client.get(
+        "/expenses", params={"date_from": "2026-12-20", "date_to": "2026-12-01"}, headers=auth_headers
+    )
     assert response.status_code == 422
 
 
@@ -171,11 +171,11 @@ def test_list_expenses_invalid_pagination(client, auth_headers, param, value):
     assert response.status_code == 422
 
 
-#13
+# 13
 def test_get_expense(client, auth_headers, category):
     expense = api_create_expense(client, auth_headers, category["id"])
 
-    response = client.get(f"/expenses/{expense["id"]}", headers=auth_headers)
+    response = client.get(f"/expenses/{expense['id']}", headers=auth_headers)
 
     assert response.status_code == 200
     body = response.json()
@@ -188,12 +188,11 @@ def test_get_expense(client, auth_headers, category):
     assert response.status_code == 404
 
 
-#14
+# 14
 def test_update_expense(client, auth_headers, category):
     expense = api_create_expense(client, auth_headers, category["id"])
     url = f"/expenses/{expense['id']}"
-    payload = {"category_id": category["id"], "amount": "250.00",
-               "spent_at": "2026-12-09", "description": "Taxi"}
+    payload = {"category_id": category["id"], "amount": "250.00", "spent_at": "2026-12-09", "description": "Taxi"}
 
     response = client.put(url, json=payload, headers=auth_headers)
     assert response.status_code == 200
@@ -214,10 +213,10 @@ def test_update_expense(client, auth_headers, category):
     assert body["description"] == "Taxi"
 
 
-#15 have questions
+# 15 have questions
 def test_update_expense_unknown_category(client, auth_headers, category):
     expense = api_create_expense(client, auth_headers, category["id"])
-    url = f"/expenses/{expense["id"]}"
+    url = f"/expenses/{expense['id']}"
     payload = {"category_id": 99999, "amount": "250.00", "spent_at": "2026-12-09", "description": "Taxi"}
 
     response = client.put(url, json=payload, headers=auth_headers)
@@ -230,13 +229,12 @@ def test_update_expense_unknown_category(client, auth_headers, category):
     assert response.json()["amount"] == "100.50"
 
 
-#16
+# 16
 def test_update_expense_other_users_category(client, auth_headers, other_auth_headers, category):
     other_category = client.post("/categories", json={"name": "Rent"}, headers=other_auth_headers).json()
     expense = api_create_expense(client, auth_headers, category["id"])
     url = f"/expenses/{expense['id']}"
-    payload = {"category_id": other_category["id"], "amount": "250.00",
-               "spent_at": "2026-12-09", "description": "Taxi"}
+    payload = {"category_id": other_category["id"], "amount": "250.00", "spent_at": "2026-12-09", "description": "Taxi"}
 
     response = client.put(url, json=payload, headers=auth_headers)
     assert response.status_code == 404
@@ -246,7 +244,7 @@ def test_update_expense_other_users_category(client, auth_headers, other_auth_he
     assert response.json()["category_id"] == category["id"]
 
 
-#17
+# 17
 def test_delete_expense(client, auth_headers, category):
     expense = api_create_expense(client, auth_headers, category["id"])
     url = f"/expenses/{expense['id']}"
@@ -261,12 +259,11 @@ def test_delete_expense(client, auth_headers, category):
     assert response.status_code == 404
 
 
-#18
+# 18
 def test_expenses_isolation_between_users(client, auth_headers, other_auth_headers, category):
     expense = api_create_expense(client, auth_headers, category["id"])
     url = f"/expenses/{expense['id']}"
-    payload = {"category_id": category["id"], "amount": "250.00",
-               "spent_at": "2026-12-09", "description": "Taxi"}
+    payload = {"category_id": category["id"], "amount": "250.00", "spent_at": "2026-12-09", "description": "Taxi"}
 
     response = client.get("/expenses", headers=other_auth_headers)
     assert response.status_code == 200

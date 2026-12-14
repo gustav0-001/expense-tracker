@@ -9,6 +9,7 @@ from app.models.expense import Expense
 class CategoryAlreadyExistsError(Exception):
     """У пользователя уже есть категория с таким названием"""
 
+
 class CategoryHasExpensesError(Exception):
     def __init__(self, expenses_count: int):
         super().__init__(f"Category has {expenses_count} expenses")
@@ -27,8 +28,7 @@ def get_category(db: Session, user_id: int, category_id: int) -> Category | None
 
 
 # stmt == statement 'запрос'
-def _name_taken(db: Session, user_id: int, name: str,
-                exclude_id: int | None = None) -> bool:
+def _name_taken(db: Session, user_id: int, name: str, exclude_id: int | None = None) -> bool:
     stmt = select(Category).where(Category.user_id == user_id, func.lower(Category.name) == name.lower())
     if exclude_id is not None:
         stmt = stmt.where(Category.id != exclude_id)
