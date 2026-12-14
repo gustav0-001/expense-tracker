@@ -8,12 +8,12 @@ from app.dependencies import CurrentUser
 from app.schemas.category import CategoryCreate, CategoryRead, CategoryUpdate
 from app.services.category import (
     CategoryAlreadyExistsError,
+    CategoryHasExpensesError,
     create_category,
     delete_category,
     get_categories,
     get_category,
     update_category,
-    CategoryHasExpensesError,
 )
 
 router = APIRouter(prefix="/categories", tags=["categories"])
@@ -41,8 +41,9 @@ def read_category(category_id: int, current_user: CurrentUser, db: Annotated[Ses
 
 
 @router.put("/{category_id}", response_model=CategoryRead)
-def rename_category(category_id: int, data: CategoryUpdate, current_user: CurrentUser,
-                    db: Annotated[Session, Depends(get_db)]):
+def rename_category(
+    category_id: int, data: CategoryUpdate, current_user: CurrentUser, db: Annotated[Session, Depends(get_db)]
+):
     try:
         category = update_category(db, current_user.id, category_id, data.name)
     except CategoryAlreadyExistsError:
@@ -53,12 +54,16 @@ def rename_category(category_id: int, data: CategoryUpdate, current_user: Curren
 
 
 @router.delete("/{category_id}", status_code=status.HTTP_204_NO_CONTENT)
-def remove_category(category_id: int, current_user: CurrentUser, db: Annotated[Session, Depends(get_db)],
-                    force: bool = False):
+def remove_category(
+    category_id: int, current_user: CurrentUser, db: Annotated[Session, Depends(get_db)], force: bool = False
+):
     try:
         deleted = delete_category(db, current_user.id, category_id, force=force)
     except CategoryHasExpensesError as error:
-        raise HTTPException(status_code=409,
-                            detail=f"Category has {error.expenses_count} expenses. Repeat the request with force=true to delete them as well")
+        raise HTTPException(
+            status_code=409,
+            detail=f"Category has {error.expenses_count} expenses. "
+            "Repeat the request with force=true to delete them as well",
+        )
     if not deleted:
         raise HTTPException(status_code=404, detail="Category not found")

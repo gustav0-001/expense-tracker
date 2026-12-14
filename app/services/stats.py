@@ -4,8 +4,8 @@ from decimal import Decimal
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models.expense import Expense
 from app.models.category import Category
+from app.models.expense import Expense
 
 
 def month_range(year: int, month: int) -> tuple[date, date]:
@@ -38,7 +38,7 @@ def get_month_by_category(db: Session, user_id: int, year: int, month: int) -> l
             Category.id.label("category_id"),
             Category.name.label("category_name"),
             func.sum(Expense.amount).label("total"),
-            func.count().label("count")
+            func.count().label("count"),
         )
         .select_from(Expense)
         .join(Category, Category.id == Expense.category_id)
