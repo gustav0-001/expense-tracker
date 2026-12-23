@@ -249,6 +249,7 @@ def test_category_isolation_between_users(client, auth_headers, other_auth_heade
 
     assert response.status_code == 200
     assert response.json()["name"] == "Food"
+    assert client.delete(url, headers=other_auth_headers).status_code == 404
 
 
 def test_delete_category_with_expenses_needs_force(client, db, auth_headers):
@@ -287,5 +288,5 @@ def test_get_category_invalid_id_api(client, auth_headers):
 
 
 def test_delete_category_not_found_api(client, auth_headers):
-    response = client.get("/categories/99999", headers=auth_headers)
+    response = client.delete("/categories/99999", headers=auth_headers)
     assert response.status_code == 404
