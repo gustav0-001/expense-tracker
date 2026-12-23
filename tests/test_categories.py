@@ -284,3 +284,8 @@ def test_get_category_invalid_id_api(client, auth_headers):
     response = client.get("/categories/abc", headers=auth_headers)
 
     assert response.status_code == 422
+
+
+def test_delete_category_not_found_api(client, auth_headers):
+    response = client.get("/categories/99999", headers=auth_headers)
+    assert response.status_code == 404
