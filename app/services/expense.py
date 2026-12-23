@@ -12,7 +12,7 @@ class ExpenseCategoryNotFoundError(Exception):
     """Категория отсутствует или недоступна пользователю"""
 
 
-class IsNotExpenseCategory(Exception):
+class NotExpenseCategoryError(Exception):
     """Это не категория расходов"""
 
 
@@ -58,16 +58,17 @@ def create_expense(
     if category is None:
         raise ExpenseCategoryNotFoundError
 
-    if category.is_income is False:
-        expense = Expense(
-            user_id=user_id, category_id=category_id, amount=amount, spent_at=spent_at, description=description
-        )
-        db.add(expense)
-        db.commit()
-        db.refresh(expense)
+    if category.is_income:
+        raise NotExpenseCategoryError
 
-        return expense
-    raise IsNotExpenseCategory
+    expense = Expense(
+        user_id=user_id, category_id=category_id, amount=amount, spent_at=spent_at, description=description
+    )
+    db.add(expense)
+    db.commit()
+    db.refresh(expense)
+
+    return expense
 
 
 def update_expense(
@@ -78,7 +79,7 @@ def update_expense(
     category_id: int,
     amount: Decimal,
     spent_at: date,
-    description: str | None = None,
+    description: str | None,
 ) -> Expense | None:
     expense = get_expense(db, user_id, expense_id)
     if expense is None:
@@ -89,17 +90,18 @@ def update_expense(
     if category is None:
         raise ExpenseCategoryNotFoundError
 
-    if category.is_income is False:
-        expense.category_id = category_id
-        expense.amount = amount
-        expense.spent_at = spent_at
-        expense.description = description
+    if category.is_income:
+        raise NotExpenseCategoryError
 
-        db.commit()
-        db.refresh(expense)
+    expense.category_id = category_id
+    expense.amount = amount
+    expense.spent_at = spent_at
+    expense.description = description
 
-        return expense
-    raise IsNotExpenseCategory
+    db.commit()
+    db.refresh(expense)
+
+    return expense
 
 
 def delete_expense(db: Session, user_id: int, expense_id: int) -> bool:

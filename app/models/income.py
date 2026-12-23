@@ -8,10 +8,10 @@ from app.database import Base
 
 
 class Income(Base):
-    __tablename__ = "income"
+    __tablename__ = "incomes"
     __table_args__ = (
-        CheckConstraint("amount > 0", name="ck_income_amount_positive"),
-        Index("ix_income_user_id_received_at", "user_id", "received_at"),
+        CheckConstraint("amount > 0", name="ck_incomes_amount_positive"),
+        Index("ix_incomes_user_id_received_at", "user_id", "received_at"),
     )
 
     id: Mapped[int] = mapped_column(primary_key=True)

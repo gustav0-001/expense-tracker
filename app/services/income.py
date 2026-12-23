@@ -12,7 +12,7 @@ class IncomeCategoryNotFoundError(Exception):
     """Категория отсутствует или недоступна пользователю"""
 
 
-class IsNotIncomeCategory(Exception):
+class NotIncomeCategoryError(Exception):
     """Это не категория доходов"""
 
 
@@ -63,7 +63,7 @@ def create_income(
         raise IncomeCategoryNotFoundError
 
     if not category.is_income:
-        raise IsNotIncomeCategory
+        raise NotIncomeCategoryError
 
     income = Income(
         user_id=user_id, category_id=category_id, amount=amount, received_at=received_at, description=description
@@ -84,7 +84,7 @@ def update_income(
     category_id: int,
     amount: Decimal,
     received_at: date,
-    description: str | None = None,
+    description: str | None,
 ) -> Income | None:
     income = get_income(db, user_id, income_id)
 
@@ -97,7 +97,7 @@ def update_income(
         raise IncomeCategoryNotFoundError
 
     if not category.is_income:
-        raise IsNotIncomeCategory
+        raise NotIncomeCategoryError
 
     income.category_id = category_id
     income.amount = amount

@@ -9,7 +9,7 @@ from app.dependencies import CurrentUser
 from app.schemas.income import IncomeCreate, IncomeRead, IncomeUpdate
 from app.services.income import (
     IncomeCategoryNotFoundError,
-    IsNotIncomeCategory,
+    NotIncomeCategoryError,
     create_income,
     delete_income,
     get_income,
@@ -55,7 +55,7 @@ def add_income(data: IncomeCreate, current_user: CurrentUser, db: Annotated[Sess
         return income
     except IncomeCategoryNotFoundError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Category not found")
-    except IsNotIncomeCategory:
+    except NotIncomeCategoryError:
         raise HTTPException(status_code=400, detail="Category is not an income category")
 
 
@@ -88,7 +88,7 @@ def replace_income(
             raise HTTPException(status_code=404, detail="Income not found")
     except IncomeCategoryNotFoundError:
         raise HTTPException(status_code=404, detail="Category not found")
-    except IsNotIncomeCategory:
+    except NotIncomeCategoryError:
         raise HTTPException(status_code=400, detail="Category is not an income category")
 
     return income

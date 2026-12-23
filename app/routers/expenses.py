@@ -9,6 +9,7 @@ from app.dependencies import CurrentUser
 from app.schemas.expense import ExpenseCreate, ExpenseRead, ExpenseUpdate
 from app.services.expense import (
     ExpenseCategoryNotFoundError,
+    NotExpenseCategoryError,
     create_expense,
     delete_expense,
     get_expense,
@@ -57,6 +58,8 @@ def add_expense(
         return expense
     except ExpenseCategoryNotFoundError:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Category not found")
+    except NotExpenseCategoryError:
+        raise HTTPException(status_code=400, detail="Category is not an expense category")
 
 
 @router.get("/{expense_id}", response_model=ExpenseRead)
@@ -90,6 +93,8 @@ def replace_expense(
             raise HTTPException(status_code=404, detail="Expense not found")
     except ExpenseCategoryNotFoundError:
         raise HTTPException(status_code=404, detail="Category not found")
+    except NotExpenseCategoryError:
+        raise HTTPException(status_code=400, detail="Category is not an expense category")
 
     return expense
 
