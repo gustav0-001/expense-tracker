@@ -318,7 +318,7 @@ def test_same_name_in_both_kinds_api(client, auth_headers):
 
 
 def test_delete_income_category_with_incomes_needs_force(client, auth_headers, income_category):
-    api_create_income(client, auth_headers, income_category)
+    api_create_income(client, auth_headers, income_category["id"])
     url = f"/categories/{income_category['id']}"
 
     response = client.delete(url, headers=auth_headers)

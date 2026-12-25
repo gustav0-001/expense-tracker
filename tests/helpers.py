@@ -7,7 +7,7 @@ def api_create_expense(client, headers, category_id, amount="100.50", spent_at="
 
 def api_create_income(client, headers, category_id, amount="100.50", received_at="2026-12-08", description=None):
     payload = {
-        "category_id": category_id["id"],
+        "category_id": category_id,
         "amount": amount,
         "received_at": received_at,
         "description": description,
