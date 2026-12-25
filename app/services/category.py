@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.models.category import Category
 from app.models.expense import Expense
+from app.models.income import Income
 
 
 class CategoryAlreadyExistsError(Exception):
@@ -28,18 +29,20 @@ def get_category(db: Session, user_id: int, category_id: int) -> Category | None
 
 
 # stmt == statement 'запрос'
-def _name_taken(db: Session, user_id: int, name: str, exclude_id: int | None = None) -> bool:
-    stmt = select(Category).where(Category.user_id == user_id, func.lower(Category.name) == name.lower())
+def _name_taken(db: Session, user_id: int, name: str, is_income: bool, exclude_id: int | None = None) -> bool:
+    stmt = select(Category).where(
+        Category.user_id == user_id, Category.is_income == is_income, func.lower(Category.name) == name.lower()
+    )
     if exclude_id is not None:
         stmt = stmt.where(Category.id != exclude_id)
     return db.scalar(stmt) is not None
 
 
-def create_category(db: Session, user_id: int, name: str) -> Category:
-    if _name_taken(db, user_id, name):
+def create_category(db: Session, user_id: int, name: str, is_income: bool = False) -> Category:
+    if _name_taken(db, user_id, name, is_income):
         raise CategoryAlreadyExistsError
 
-    category = Category(user_id=user_id, name=name)
+    category = Category(user_id=user_id, name=name, is_income=is_income)
     db.add(category)
     try:
         db.commit()
@@ -55,7 +58,7 @@ def update_category(db: Session, user_id: int, category_id: int, name: str) -> C
     if category is None:
         return None
 
-    if _name_taken(db, user_id, name, exclude_id=category_id):
+    if _name_taken(db, user_id, name, category.is_income, exclude_id=category_id):
         raise CategoryAlreadyExistsError
 
     category.name = name
@@ -73,7 +76,8 @@ def delete_category(db: Session, user_id: int, category_id: int, force: bool = F
     if category is None:
         return False
     if not force:
-        stmt = select(func.count()).select_from(Expense).where(Expense.category_id == category.id)
+        record_model = Income if category.is_income else Expense
+        stmt = select(func.count()).select_from(record_model).where(record_model.category_id == category.id)
         expenses_count = db.scalar(stmt)
         if expenses_count > 0:
             raise CategoryHasExpensesError(expenses_count)

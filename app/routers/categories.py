@@ -27,7 +27,7 @@ def list_categories(current_user: CurrentUser, db: Annotated[Session, Depends(ge
 @router.post("", response_model=CategoryRead, status_code=status.HTTP_201_CREATED)
 def add_category(data: CategoryCreate, current_user: CurrentUser, db: Annotated[Session, Depends(get_db)]):
     try:
-        return create_category(db, current_user.id, data.name)
+        return create_category(db, current_user.id, data.name, data.is_income)
     except CategoryAlreadyExistsError:
         raise HTTPException(status_code=409, detail="Category already exists")
 
@@ -62,7 +62,7 @@ def remove_category(
     except CategoryHasExpensesError as error:
         raise HTTPException(
             status_code=409,
-            detail=f"Category has {error.expenses_count} expenses. "
+            detail=f"Category has {error.expenses_count} records. "
             "Repeat the request with force=true to delete them as well",
         )
     if not deleted:

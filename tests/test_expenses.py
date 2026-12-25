@@ -276,3 +276,36 @@ def test_expenses_isolation_between_users(client, auth_headers, other_auth_heade
     response = client.get(url, headers=auth_headers)
     assert response.status_code == 200
     assert response.json()["amount"] == "100.50"
+
+
+# 19
+def test_create_expense_in_income_category(client, auth_headers, income_category):
+    response = client.post(
+        "/expenses",
+        json={"category_id": income_category["id"], "amount": "100.00", "spent_at": "2026-12-09"},
+        headers=auth_headers,
+    )
+    assert response.status_code == 400
+    assert response.json()["detail"] == "Category is not an expense category"
+
+
+# 20
+def test_update_expense_to_income_category(client, auth_headers, category, income_category):
+    expense = api_create_expense(client, headers=auth_headers, category_id=category["id"])
+    expense_id = expense["id"]
+
+    update_expense = client.put(
+        f"/expenses/{expense_id}",
+        json={
+            "category_id": income_category["id"],
+            "amount": "250.00",
+            "spent_at": "2026-12-09",
+            "description": "Taxi",
+        },
+        headers=auth_headers,
+    )
+    assert update_expense.status_code == 400
+    response = client.get(f"/expenses/{expense_id}", headers=auth_headers)
+    assert response.status_code == 200
+    body = response.json()
+    assert body["category_id"] == expense["category_id"]

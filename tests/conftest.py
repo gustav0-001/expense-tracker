@@ -71,3 +71,8 @@ def other_auth_headers(client):
 @pytest.fixture
 def category(client, auth_headers):
     return client.post("/categories", json={"name": "Food"}, headers=auth_headers).json()
+
+
+@pytest.fixture
+def income_category(client, auth_headers):
+    return client.post("/categories", json={"name": "Salary", "is_income": True}, headers=auth_headers).json()

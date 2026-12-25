@@ -12,6 +12,10 @@ class ExpenseCategoryNotFoundError(Exception):
     """Категория отсутствует или недоступна пользователю"""
 
 
+class NotExpenseCategoryError(Exception):
+    """Это не категория расходов"""
+
+
 def get_expenses(
     db: Session,
     user_id: int,
@@ -54,6 +58,9 @@ def create_expense(
     if category is None:
         raise ExpenseCategoryNotFoundError
 
+    if category.is_income:
+        raise NotExpenseCategoryError
+
     expense = Expense(
         user_id=user_id, category_id=category_id, amount=amount, spent_at=spent_at, description=description
     )
@@ -82,6 +89,9 @@ def update_expense(
 
     if category is None:
         raise ExpenseCategoryNotFoundError
+
+    if category.is_income:
+        raise NotExpenseCategoryError
 
     expense.category_id = category_id
     expense.amount = amount

@@ -15,6 +15,7 @@ from app.services.category import (
     update_category,
 )
 from app.services.user import create_user
+from tests.helpers import api_create_income
 
 
 def make_user(db, login="ivan"):
@@ -290,3 +291,59 @@ def test_get_category_invalid_id_api(client, auth_headers):
 def test_delete_category_not_found_api(client, auth_headers):
     response = client.delete("/categories/99999", headers=auth_headers)
     assert response.status_code == 404
+
+
+def test_create_income_category_api(client, auth_headers):
+    response = client.post("/categories", json={"name": "Salary", "is_income": True}, headers=auth_headers)
+    assert response.status_code == 201
+
+    body = response.json()
+    assert body["is_income"] is True
+
+    response = client.post("/categories", json={"name": "Food"}, headers=auth_headers)
+    assert response.status_code == 201
+    body = response.json()
+    assert body["is_income"] is False
+
+
+def test_same_name_in_both_kinds_api(client, auth_headers):
+    assert client.post("/categories", json={"name": "Salary"}, headers=auth_headers).status_code == 201
+    assert (
+        client.post("/categories", json={"name": "Salary", "is_income": True}, headers=auth_headers).status_code == 201
+    )
+    assert client.post("/categories", json={"name": "salary"}, headers=auth_headers).status_code == 409
+    assert (
+        client.post("/categories", json={"name": "salary", "is_income": True}, headers=auth_headers).status_code == 409
+    )
+
+
+def test_delete_income_category_with_incomes_needs_force(client, auth_headers, income_category):
+    api_create_income(client, auth_headers, income_category["id"])
+    url = f"/categories/{income_category['id']}"
+
+    response = client.delete(url, headers=auth_headers)
+    assert response.status_code == 409
+
+    response = client.get(url, headers=auth_headers)
+    assert response.status_code == 200
+
+    response = client.delete(
+        url + "?force=true", headers=auth_headers
+    )  # ?force=true - удаление категории вместе с записями, защита от удаления категории если в ней есть записи
+    assert response.status_code == 204
+
+    response = client.get("/incomes", headers=auth_headers)
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_category_kind_cannot_be_changed(client, auth_headers):
+    category_id = client.post("/categories", json={"name": "Food"}, headers=auth_headers).json()
+    response = client.put(
+        f"/categories/{category_id['id']}", json={"name": "Groceries", "is_income": True}, headers=auth_headers
+    )
+    assert response.status_code == 200
+
+    body = response.json()
+    assert body["name"] == "Groceries"
+    assert body["is_income"] is False
