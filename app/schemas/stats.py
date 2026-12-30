@@ -16,3 +16,7 @@ class MonthlyStats(BaseModel):
     total: Decimal
     count: int
     by_category: list[CategoryStats]
+    income_total: Decimal
+    income_count: int
+    balance: Decimal
+    income_by_category: list[CategoryStats]
