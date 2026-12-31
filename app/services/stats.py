@@ -18,6 +18,7 @@ def month_range(year: int, month: int) -> tuple[date, date]:
 def _date_column(model):
     return Income.received_at if model is Income else Expense.spent_at
 
+
 def get_month_summary(db: Session, user_id: int, year: int, month: int, model=Expense) -> tuple[Decimal, int]:
     start, end = month_range(year, month)
     date_column = _date_column(model)
