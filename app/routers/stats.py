@@ -6,9 +6,21 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependencies import CurrentUser
 from app.schemas.stats import CategoryStats, MonthlyStats
-from app.services.stats import get_month_by_category, get_month_summary
+from app.services.stats import (
+    get_month_by_category,
+    get_month_income_by_category,
+    get_month_income_summary,
+    get_month_summary,
+)
 
 router = APIRouter(prefix="/stats", tags=["stats"])
+
+
+def _to_stats(rows) -> list[CategoryStats]:
+    return [
+        CategoryStats(category_id=row.category_id, category_name=row.category_name, total=row.total, count=row.count)
+        for row in rows
+    ]
 
 
 @router.get("/monthly", response_model=MonthlyStats)
@@ -19,11 +31,18 @@ def monthly_stats(
     month: Annotated[int, Query(ge=1, le=12)],
 ):
     total, count = get_month_summary(db, current_user.id, year, month)
+    income_total, income_count = get_month_income_summary(db, current_user.id, year, month)
+    by_category = _to_stats(get_month_by_category(db, current_user.id, year, month))
+    income_by_category = _to_stats(get_month_income_by_category(db, current_user.id, year, month))
 
-    rows = get_month_by_category(db, current_user.id, year, month)
-    by_category = [
-        CategoryStats(category_id=row.category_id, category_name=row.category_name, total=row.total, count=row.count)
-        for row in rows
-    ]
-
-    return MonthlyStats(year=year, month=month, total=total, count=count, by_category=by_category)
+    return MonthlyStats(
+        year=year,
+        month=month,
+        total=total,
+        count=count,
+        by_category=by_category,
+        income_total=income_total,
+        income_count=income_count,
+        balance=income_total - total,
+        income_by_category=income_by_category,
+    )
